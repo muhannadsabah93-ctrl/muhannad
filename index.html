@@ -522,6 +522,184 @@
 
         .filters-bar .form-control { max-width: 220px; }
         .admin-only, .tester-only { transition: all 0.2s; }
+    
+        /* إزالة الفراغات بين أعمدة الجدول العام للفحوصات */
+        #general-log-table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 0.82rem;
+        }
+        #general-log-table th,
+        #general-log-table td {
+            padding: 0.42rem 0.4rem;
+            border: 1px solid var(--border-color);
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+        #general-log-table th {
+            text-align: center;
+        }
+        #general-log-table td {
+            text-align: center;
+        }
+        #general-log-table .btn-sm {
+            padding: 0.25rem 0.45rem;
+            font-size: 0.75rem;
+        }
+
+        /* نافذة وتنسيق طباعة السطر الواحد بحجم A4 */
+        #print-a4-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.82);
+            display: none;
+            justify-content: center;
+            align-items: flex-start;
+            z-index: 2000;
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+        #print-a4-modal.active {
+            display: flex;
+        }
+        .a4-preview-wrapper {
+            width: 100%;
+            max-width: 860px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            align-items: center;
+        }
+        .a4-toolbar {
+            width: 100%;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 0.65rem;
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        .a4-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            background: #ffffff;
+            color: #000000;
+            padding: 14mm 12mm;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            direction: rtl;
+            text-align: right;
+            font-family: 'Cairo', sans-serif;
+        }
+        .a4-top-header {
+            text-align: center;
+            border-bottom: 2.5px solid #000000;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+        .a4-top-header h1 {
+            font-size: 1.65rem;
+            font-weight: 800;
+            color: #000000;
+            margin: 0;
+            letter-spacing: 0.5px;
+        }
+        .a4-top-header p {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #222222;
+            margin-top: 4px;
+        }
+        .a4-middle-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+        .a4-section-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #000000;
+            margin-bottom: 8px;
+            padding-right: 8px;
+            border-right: 4px solid #000000;
+        }
+        .a4-data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 14px;
+            font-size: 0.82rem;
+            color: #000000;
+        }
+        .a4-data-table th,
+        .a4-data-table td {
+            border: 1.5px solid #000000;
+            padding: 6px 7px;
+            text-align: center;
+            vertical-align: middle;
+            white-space: normal;
+            color: #000000;
+            background: #ffffff;
+        }
+        .a4-data-table th {
+            background: #eeeeee !important;
+            font-weight: 800;
+        }
+        .a4-bottom-footer {
+            border-top: 2.5px solid #000000;
+            padding-top: 12px;
+            margin-top: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #000000;
+        }
+        .a4-footer-box {
+            flex: 1;
+            text-align: center;
+        }
+
+        @media print {
+            body.printing-row-a4 > *:not(#print-a4-modal) {
+                display: none !important;
+            }
+            body.printing-row-a4 #print-a4-modal {
+                position: static !important;
+                display: block !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            body.printing-row-a4 .a4-toolbar {
+                display: none !important;
+            }
+            body.printing-row-a4 .a4-preview-wrapper {
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+            body.printing-row-a4 .a4-sheet {
+                width: 100% !important;
+                min-height: auto !important;
+                box-shadow: none !important;
+                padding: 8mm 6mm !important;
+                margin: 0 !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 8mm;
+            }
+        }
+
     </style>
 </head>
 <body>
@@ -583,20 +761,20 @@
         </header>
 
         <nav class="nav-tabs">
-            <button class="tab-btn active" onclick="switchTab('dashboard')">
+            <button type="button" class="tab-btn active" id="nav-dashboard-tab" onclick="switchTab('dashboard')">
                 <i class="fa-solid fa-chart-pie"></i> لوحة التحكم
             </button>
-            <button class="tab-btn tester-only" id="nav-add-mix-tab" onclick="switchTab('add-mix')">
+            <button type="button" class="tab-btn tester-only" id="nav-add-mix-tab" onclick="switchTab('add-mix')">
                 <i class="fa-solid fa-plus-circle"></i> إضافة خلطة خرسانية
             </button>
-            <button class="tab-btn" onclick="switchTab('alerts')">
+            <button type="button" class="tab-btn" id="nav-alerts-tab" onclick="switchTab('alerts')">
                 <i class="fa-solid fa-bell"></i> التنبيهات والمواعيد
                 <span id="alerts-badge-count" class="badge badge-danger" style="display: none; margin-right: 0.5rem;">0</span>
             </button>
-            <button class="tab-btn" onclick="switchTab('general-log')">
+            <button type="button" class="tab-btn" id="nav-general-log-tab" onclick="switchTab('general-log')">
                 <i class="fa-solid fa-table-list"></i> الجدول العام للفحوصات
             </button>
-            <button class="tab-btn admin-only" id="nav-users-tab" onclick="switchTab('users')">
+            <button type="button" class="tab-btn admin-only" id="nav-users-tab" onclick="switchTab('users')">
                 <i class="fa-solid fa-users-gear"></i> إدارة المستخدمين والصلاحيات
             </button>
         </nav>
@@ -828,7 +1006,7 @@
                         </select>
                     </div>
                     <div class="table-responsive">
-                        <table>
+                        <table id="general-log-table">
                             <thead>
                                 <tr>
                                     <th>رقم الفحص</th>
@@ -865,7 +1043,7 @@
                     </div>
                     <div class="table-responsive">
                         <table>
-                            <thead><tr><th>رقم الفحص</th><th>تاريخ الخلط</th><th>اسم الزبون / الموقع</th><th>الرمز</th><th>رمل</th><th>حصى</th><th>إسمنت (النوع)</th><th>ماء</th><th>مضافة (النوع)</th><th>معدل 7 أيام</th><th>حالة 7 أيام</th><th>معدل 28 يوماً</th><th>حالة 28 يوماً</th><th>الحالة العامة</th><th class="tester-only">الإجراءات</th></tr></thead>
+                            <thead><tr><th>تاريخ الخلط</th><th>اسم الزبون / الموقع</th><th>الرمز</th><th>رمل</th><th>حصى</th><th>إسمنت (النوع)</th><th>ماء</th><th>مضافة (النوع)</th><th>معدل 7 أيام</th><th>حالة 7 أيام</th><th>معدل 28 يوماً</th><th>حالة 28 يوماً</th><th>الحالة العامة</th><th>طباعة</th><th class="tester-only">الإجراءات</th></tr></thead>
                             <tbody id="general-log-table-body"></tbody>
                         </table>
                     </div>
@@ -1007,6 +1185,51 @@
                         <button type="submit" class="btn btn-success btn-block"><i class="fa-solid fa-floppy-disk"></i> حفظ النتائج للسحابة</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+
+    
+    <!-- نافذة معاينة وطباعة سطر الفحص بحجم A4 -->
+    <div id="print-a4-modal">
+        <div class="a4-preview-wrapper">
+            <div class="a4-toolbar">
+                <div style="display: flex; align-items: center; gap: 0.6rem; font-weight: 700;">
+                    <i class="fa-solid fa-file-lines" style="color: var(--primary); font-size: 1.2rem;"></i>
+                    <span>معاينة طباعة الفحص (قياس A4)</span>
+                </div>
+                <div style="display: flex; gap: 0.6rem;">
+                    <button type="button" class="btn btn-primary" onclick="triggerPrintA4Sheet()">
+                        <i class="fa-solid fa-print"></i> طباعة A4
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="closePrintA4Modal()">
+                        <i class="fa-solid fa-xmark"></i> إغلاق
+                    </button>
+                </div>
+            </div>
+
+            <div class="a4-sheet" id="a4-print-sheet">
+                <div>
+                    <div class="a4-top-header">
+                        <h1>معامل القالب</h1>
+                        <p>للخرسانة الجاهزة</p>
+                    </div>
+
+                    <div class="a4-middle-body">
+                        <div class="a4-section-title">بيانات الفحص والخلطة الخرسانية</div>
+                        <div class="table-responsive">
+                            <table class="a4-data-table" id="a4-row-details-table">
+                                <thead id="a4-row-details-thead"></thead>
+                                <tbody id="a4-row-details-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="a4-bottom-footer">
+                    <div class="a4-footer-box">قسم المختبر</div>
+                    <div class="a4-footer-box">السيطرة النوعية</div>
+                </div>
             </div>
         </div>
     </div>
@@ -1188,6 +1411,8 @@
         }
 
         window.switchTab = function(tabId) {
+            if (!currentUser) return;
+
             if (tabId === 'users' && currentUser.role !== 'ADMIN') {
                 alert('عذراً، هذا التبويب مخصص لمسؤولي النظام فقط.');
                 return;
@@ -1197,20 +1422,37 @@
                 return;
             }
 
+            const targetTab = document.getElementById(`tab-${tabId}`);
+            if (!targetTab) return;
+
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
 
-            document.getElementById(`tab-${tabId}`).classList.add('active');
-            
+            targetTab.classList.add('active');
+
+            const tabBtnMap = {
+                'dashboard': 0,
+                'add-mix': 1,
+                'alerts': 2,
+                'general-log': 3,
+                'users': 4
+            };
+
             const btns = document.querySelectorAll('.tab-btn');
-            if(tabId === 'dashboard') btns[0].classList.add('active');
-            if(tabId === 'add-mix') { 
-                btns[1].classList.add('active'); 
-                if(!document.getElementById('edit-mix-doc-id').value) prepareAddMixForm(); 
+            const activeBtn = document.getElementById(`nav-${tabId}-tab`) || btns[tabBtnMap[tabId]];
+            if (activeBtn) {
+                activeBtn.classList.add('active');
             }
-            if(tabId === 'alerts') btns[2].classList.add('active');
-            if(tabId === 'general-log') btns[3].classList.add('active');
-            if(tabId === 'users') document.getElementById('nav-users-tab').classList.add('active');
+
+            if (tabId === 'add-mix' && !document.getElementById('edit-mix-doc-id').value) {
+                prepareAddMixForm();
+            }
+            if (tabId === 'general-log') {
+                renderGeneralLogTable();
+            }
+            if (tabId === 'alerts') {
+                renderAlertsTable();
+            }
         }
 
         function renderDashboardStats() {
@@ -1828,7 +2070,6 @@
                         </td>` : '';
                     
                     tbody.innerHTML += `<tr>
-                        <td><strong>${mix.id}</strong></td>
                         <td>${mix.date}</td>
                         <td>${mix.companyName}<br><small style="color:var(--text-muted);">${mix.siteName}</small></td>
                         <td><span class="badge badge-secondary">${mix.codeName}</span></td>
@@ -1840,6 +2081,11 @@
                         <td>${renderAvgWithCubeTooltip(t7, '7 أيام')}</td><td>${renderStatusBadge(t7)}</td>
                         <td>${renderAvgWithCubeTooltip(t28, '28 يوماً')}</td><td>${renderStatusBadge(t28)}</td>
                         <td>${overallBadge}</td>
+                        <td>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="openRowPrintA4('${mix.docId}')" title="طباعة A4">
+                                <i class="fa-solid fa-print"></i> طباعة
+                            </button>
+                        </td>
                         ${actionTd}
                     </tr>`;
                 }
@@ -1940,6 +2186,89 @@
             document.getElementById('edit-user-doc-id').value = '';
             document.getElementById('user-form-title').innerHTML = '<i class="fa-solid fa-user-plus"></i> إضافة مستخدم جديد للنظام';
         }
+
+        
+        function formatCubeBreakdownForPrint(test) {
+            if (!test || test.result === null || test.result === undefined) return '-';
+            const c1 = (test.cube1 !== null && test.cube1 !== undefined) ? test.cube1 : '-';
+            const c2 = (test.cube2 !== null && test.cube2 !== undefined) ? test.cube2 : '-';
+            const c3 = (test.cube3 !== null && test.cube3 !== undefined) ? test.cube3 : '-';
+            return `${test.result} MPa<br><small>(${c1} / ${c2} / ${c3})</small>`;
+        }
+
+        function getPlainStatusLabelForPrint(test) {
+            if (!test || test.status !== 'COMPLETED') return 'انتظار';
+            return test.isPassed ? 'مستوفية' : 'غير مستوفية';
+        }
+
+        window.openRowPrintA4 = function(docId) {
+            const mix = dbCache.mixes.find(m => m.docId === docId);
+            if (!mix) return;
+
+            const t7 = (mix.tests && mix.tests.day7) ? mix.tests.day7 : {};
+            const t28 = (mix.tests && mix.tests.day28) ? mix.tests.day28 : {};
+
+            let overallText = 'قيد الفحص';
+            if (t7.status === 'COMPLETED' && t28.status === 'COMPLETED') {
+                overallText = (t7.isPassed && t28.isPassed) ? 'ناجح ومستوفي' : 'غير مستوفي';
+            }
+
+            const thead = document.getElementById('a4-row-details-thead');
+            const tbody = document.getElementById('a4-row-details-tbody');
+
+            thead.innerHTML = `
+                <tr>
+                    <th>تاريخ الخلط</th>
+                    <th>اسم الزبون / الموقع</th>
+                    <th>الرمز</th>
+                    <th>رمل</th>
+                    <th>حصى</th>
+                    <th>إسمنت (النوع)</th>
+                    <th>ماء</th>
+                    <th>مضافة (النوع)</th>
+                    <th>معدل 7 أيام</th>
+                    <th>حالة 7 أيام</th>
+                    <th>معدل 28 يوماً</th>
+                    <th>حالة 28 يوماً</th>
+                    <th>الحالة العامة</th>
+                </tr>
+            `;
+
+            tbody.innerHTML = `
+                <tr>
+                    <td>${mix.date || '-'}</td>
+                    <td>${mix.companyName || '-'}${mix.siteName && mix.siteName !== '-' ? `<br><small>${mix.siteName}</small>` : ''}</td>
+                    <td>${mix.codeName || '-'}</td>
+                    <td>${mix.sand ?? '-'}</td>
+                    <td>${mix.gravel ?? '-'}</td>
+                    <td>${mix.cement ?? '-'}<br><small>(${mix.cementType || '-'})</small></td>
+                    <td>${mix.water ?? '-'}</td>
+                    <td>${mix.additive ?? 0}<br><small>(${mix.additiveType || '-'})</small></td>
+                    <td>${formatCubeBreakdownForPrint(t7)}</td>
+                    <td>${getPlainStatusLabelForPrint(t7)}</td>
+                    <td>${formatCubeBreakdownForPrint(t28)}</td>
+                    <td>${getPlainStatusLabelForPrint(t28)}</td>
+                    <td><strong>${overallText}</strong></td>
+                </tr>
+            `;
+
+            document.getElementById('print-a4-modal').classList.add('active');
+        };
+
+        window.closePrintA4Modal = function() {
+            document.getElementById('print-a4-modal').classList.remove('active');
+            document.body.classList.remove('printing-row-a4');
+        };
+
+        window.triggerPrintA4Sheet = function() {
+            document.body.classList.add('printing-row-a4');
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => {
+                    document.body.classList.remove('printing-row-a4');
+                }, 400);
+            }, 120);
+        };
 
         window.openModal = function(id) { document.getElementById(id).classList.add('active'); }
         window.closeModal = function(id) { document.getElementById(id).classList.remove('active'); }
