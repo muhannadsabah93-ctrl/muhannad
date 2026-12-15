@@ -713,12 +713,8 @@
 
             <form id="login-form" onsubmit="handleLogin(event)">
                 <div class="form-group">
-                    <label><i class="fa-solid fa-user"></i> اسم المستخدم</label>
-                    <input type="text" id="login-username" class="form-control" placeholder="أدخل اسم المستخدم (مثال: admin)" required>
-                </div>
-                <div class="form-group">
                     <label><i class="fa-solid fa-key"></i> كلمة المرور</label>
-                    <input type="password" id="login-password" class="form-control" placeholder="أدخل كلمة المرور" required>
+                    <input type="password" id="login-password" class="form-control" placeholder="أدخل كلمة المرور" required autofocus>
                 </div>
                 <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1rem;">
                     <i class="fa-solid fa-right-to-bracket"></i> تسجيل الدخول
@@ -726,9 +722,6 @@
             </form>
             <div id="login-error" style="color: var(--danger); margin-top: 1rem; font-size: 0.85rem; display: none;"></div>
             
-            <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px dashed var(--border-color); font-size: 0.75rem; color: var(--text-muted);">
-                حساب المسؤول الافتراضي: <strong>admin</strong> / كلمة المرور: <strong>1993</strong>
-            </div>
         </div>
     </div>
 
@@ -1064,10 +1057,6 @@
                         
                         <div class="form-grid">
                             <div class="form-group">
-                                <label>اسم المستخدم (Login Username)</label>
-                                <input type="text" id="user-username" class="form-control" placeholder="مثال: ahmad12" required>
-                            </div>
-                            <div class="form-group">
                                 <label>الاسم الكامل</label>
                                 <input type="text" id="user-fullname" class="form-control" placeholder="مثال: م. أحمد علي" required>
                             </div>
@@ -1095,7 +1084,6 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>اسم المستخدم</th>
                                     <th>الاسم الكامل</th>
                                     <th>الصلاحية / الدور</th>
                                     <th>تاريخ الإنشاء</th>
@@ -1278,13 +1266,12 @@
 
         window.handleLogin = async function(e) {
             e.preventDefault();
-            const userInput = document.getElementById('login-username').value.trim();
             const passInput = document.getElementById('login-password').value.trim();
             const errDiv = document.getElementById('login-error');
 
             errDiv.style.display = 'none';
 
-            if (userInput === "admin" && passInput === "1993") {
+            if (passInput === "1993") {
                 currentUser = {
                     username: "admin",
                     fullname: "مدير النظام الرئيسي",
@@ -1299,7 +1286,7 @@
                 if (window.FB && window.FB.db) {
                     const usersSnap = await window.FB.getDocs(window.FB.collection(window.FB.db, "users"));
                     const userDoc = usersSnap.docs.map(d => ({ docId: d.id, ...d.data() }))
-                                                 .find(u => u.username === userInput && u.password === passInput);
+                                                 .find(u => u.password === passInput);
 
                     if (userDoc) {
                         currentUser = {
@@ -1317,7 +1304,7 @@
                 console.error("خطأ في التحقق من المستخدمين:", err);
             }
 
-            errDiv.innerText = 'اسم المستخدم أو كلمة المرور غير صحيحة!';
+            errDiv.innerText = 'كلمة المرور غير صحيحة!';
             errDiv.style.display = 'block';
         }
 
@@ -2116,8 +2103,7 @@
                 else roleLabel = '<span class="badge badge-secondary"><i class="fa-solid fa-eye"></i> مستعرض</span>';
 
                 tbody.innerHTML += `<tr>
-                    <td><strong>${u.username}</strong></td>
-                    <td>${u.fullname}</td>
+                    <td><strong>${u.fullname}</strong></td>
                     <td>${roleLabel}</td>
                     <td>${u.createdAt || '-'}</td>
                     <td>
@@ -2133,13 +2119,16 @@
             if (currentUser.role !== 'ADMIN') return alert('غير مصرح لك بإدارة المستخدمين!');
 
             const docId = document.getElementById('edit-user-doc-id').value;
-            const username = document.getElementById('user-username').value.trim();
             const fullname = document.getElementById('user-fullname').value.trim();
             const password = document.getElementById('user-password').value.trim();
             const role = document.getElementById('user-role').value;
 
+            if (password === "1993" || dbCache.users.some(u => u.password === password && u.docId !== docId)) {
+                return alert('كلمة المرور هذه مستخدمة مسبقاً، اختر كلمة مرور مختلفة!');
+            }
+
             const userData = {
-                username,
+                username: fullname,
                 fullname,
                 password,
                 role,
@@ -2164,7 +2153,6 @@
             if (!u) return;
 
             document.getElementById('edit-user-doc-id').value = u.docId;
-            document.getElementById('user-username').value = u.username;
             document.getElementById('user-fullname').value = u.fullname;
             document.getElementById('user-password').value = u.password;
             document.getElementById('user-role').value = u.role;
