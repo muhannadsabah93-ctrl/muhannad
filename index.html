@@ -478,7 +478,7 @@
         </div>
     </div>
 
-    <!-- 2. Home Selector Screen (تظهر بعد تسجيل الدخول مباشرة وسط الشاشة + أيقونة الضبط في الأعلى) -->
+    <!-- 2. Home Selector Screen -->
     <div id="home-selector-screen">
         <header>
             <div class="brand-title">
@@ -499,7 +499,6 @@
                         <span class="js-display-user-role badge badge-purple" style="margin-right: 0.4rem;">مدير</span>
                     </div>
                 </div>
-                <!-- زر الضبط لإدارة المستخدمين والصلاحيات -->
                 <button type="button" class="icon-settings-btn admin-only" onclick="openUsersModal()" title="إدارة المستخدمين والصلاحيات">
                     <i class="fa-solid fa-gear"></i>
                 </button>
@@ -533,7 +532,7 @@
         </div>
     </div>
 
-    <!-- 3. Main Application UI (تم إخفاء التبويبات الرئيسية منه وإظهار التبويبات الفرعية فقط) -->
+    <!-- 3. Main Application UI -->
     <div id="app-container" style="display: none; flex-direction: column; min-height: 100vh;">
         
         <header>
@@ -567,13 +566,11 @@
             </div>
         </header>
 
-        <!-- شريط يوضح القسم المفتوح حالياً فقط بدون عرض التبويب الرئيسي الآخر -->
         <div class="section-indicator-bar" id="active-section-banner">
             <i class="fa-solid fa-flask-vial" id="active-section-icon"></i>
             <span id="active-section-text">قسم: <strong>المختبر</strong></span>
         </div>
 
-        <!-- التبويبات الفرعية الخاصة بالقسم المفتوح فقط -->
         <nav class="nav-tabs">
             <button type="button" class="tab-btn active" id="nav-dashboard-tab" onclick="switchTab('dashboard')">
                 <i class="fa-solid fa-chart-pie"></i> لوحة التحكم
@@ -743,6 +740,10 @@
                                 <label>نوع الخلطة / وصف المادة</label>
                                 <input type="text" id="mix-material-name" class="form-control" placeholder="خرسانة مسلحة / أسقف / أعمدة..." required>
                             </div>
+                            <div class="form-group">
+                                <label>السعر</label>
+                                <input type="number" step="0.01" id="mix-price" class="form-control" placeholder="0.00">
+                            </div>
                         </div>
 
                         <hr style="border-color: var(--border-color); margin: 1.5rem 0;">
@@ -801,6 +802,8 @@
                                     <th>رمز الكونكريت</th>
                                     <th>فحص 7 أيام (الموعد / المتبقي / النتيجة)</th>
                                     <th>فحص 28 يوماً (الموعد / المتبقي / النتيجة)</th>
+                                    <th>السعر</th>
+                                    <th>الملاحظات</th>
                                     <th class="tester-only">تعديل الخلطة</th>
                                 </tr>
                             </thead>
@@ -830,7 +833,27 @@
                     </div>
                     <div class="table-responsive">
                         <table>
-                            <thead><tr><th>تاريخ الخلط</th><th id="th-log-entity-site">اسم الزبون / الموقع</th><th>الرمز</th><th>رمل</th><th>حصى</th><th>إسمنت (النوع)</th><th>ماء</th><th>مضافة (النوع)</th><th>معدل 7 أيام</th><th>حالة 7 أيام</th><th>معدل 28 يوماً</th><th>حالة 28 يوماً</th><th>الحالة العامة</th><th>طباعة</th><th class="tester-only">الإجراءات</th></tr></thead>
+                            <thead>
+                                <tr>
+                                    <th>تاريخ الخلط</th>
+                                    <th id="th-log-entity-site">اسم الزبون / الموقع</th>
+                                    <th>الرمز</th>
+                                    <th>رمل</th>
+                                    <th>حصى</th>
+                                    <th>إسمنت (النوع)</th>
+                                    <th>ماء</th>
+                                    <th>مضافة (النوع)</th>
+                                    <th>معدل 7 أيام</th>
+                                    <th>حالة 7 أيام</th>
+                                    <th>معدل 28 يوماً</th>
+                                    <th>حالة 28 يوماً</th>
+                                    <th>الحالة العامة</th>
+                                    <th>السعر</th>
+                                    <th>الملاحظات</th>
+                                    <th>طباعة</th>
+                                    <th class="tester-only">الإجراءات</th>
+                                </tr>
+                            </thead>
                             <tbody id="general-log-table-body"></tbody>
                         </table>
                     </div>
@@ -840,7 +863,7 @@
         </main>
     </div>
 
-    <!-- Modal: إدارة المستخدمين والصلاحيات (يفتح من أيقونة الضبط في الأعلى) -->
+    <!-- Modal: إدارة المستخدمين والصلاحيات -->
     <div id="users-modal" class="modal-overlay admin-only">
         <div class="modal-content modal-lg">
             <div class="modal-header">
@@ -1386,7 +1409,7 @@
         }
 
         window.handleDeleteCode = async function(docId) {
-            if (currentUser.role !== 'ADMIN') return alert('غير مصرح لك بالإجراء!');
+            if (currentUser.role !== 'ADMIN') return alert('غير مصرح لك بإجراء التعديل!');
             if (confirm('حذف هذا الرمز؟')) {
                 await window.FB.deleteDoc(window.FB.doc(window.FB.db, colName("codes"), docId));
                 await fetchAllCloudData();
@@ -1415,7 +1438,7 @@
         }
 
         window.handleDeleteCement = async function(docId) {
-            if (currentUser.role !== 'ADMIN') return alert('غير مصرح لك بالإجراء!');
+            if (currentUser.role !== 'ADMIN') return alert('غير مصرح لك بإجراء التعديل!');
             if (confirm('حذف نوع الإسمنت هذا؟')) {
                 await window.FB.deleteDoc(window.FB.doc(window.FB.db, colName("cements"), docId));
                 await fetchAllCloudData();
@@ -1444,7 +1467,7 @@
         }
 
         window.handleDeleteAdditive = async function(docId) {
-            if (currentUser.role !== 'ADMIN') return alert('غير مصرح لك بالإجراء!');
+            if (currentUser.role !== 'ADMIN') return alert('غير مصرح لك بإجراء التعديل!');
             if (confirm('حذف نوع المادة المضافة هذه؟')) {
                 await window.FB.deleteDoc(window.FB.doc(window.FB.db, colName("additives"), docId));
                 await fetchAllCloudData();
@@ -1547,6 +1570,7 @@
             document.getElementById('mix-id').value = prefix + Math.floor(100000 + Math.random() * 900000);
             document.getElementById('mix-date').value = today.toISOString().split('T')[0];
             document.getElementById('mix-time').value = today.toTimeString().split(' ')[0].substring(0, 5);
+            document.getElementById('mix-price').value = '';
         }
 
         window.editMixRecord = function(docId) {
@@ -1572,6 +1596,7 @@
             if (code) document.getElementById('mix-code').value = code.docId;
 
             document.getElementById('mix-material-name').value = mix.materialName || '';
+            document.getElementById('mix-price').value = mix.price ?? '';
             document.getElementById('mix-sand').value = mix.sand;
             document.getElementById('mix-gravel').value = mix.gravel;
             document.getElementById('mix-cement').value = mix.cement;
@@ -1600,6 +1625,7 @@
             const codeId = document.getElementById('mix-code').value;
             const codeObj = dbCache.codes.find(c => c.docId === codeId);
 
+            const priceRaw = document.getElementById('mix-price').value;
             const mixData = {
                 id: mixId, date: mixDate, time: mixTime,
                 companyName: companyObj ? companyObj.name : '',
@@ -1607,6 +1633,7 @@
                 codeName: codeObj ? codeObj.name : '',
                 targetStrength: codeObj ? codeObj.target : 0,
                 materialName: document.getElementById('mix-material-name').value,
+                price: priceRaw !== '' ? parseFloat(priceRaw) : 0,
                 sand: parseFloat(document.getElementById('mix-sand').value),
                 gravel: parseFloat(document.getElementById('mix-gravel').value),
                 cement: parseFloat(document.getElementById('mix-cement').value),
@@ -1694,8 +1721,10 @@
                 if (include) {
                     const cell7 = buildAlertAgeCell(mix, 'day7', today, canEdit);
                     const cell28 = buildAlertAgeCell(mix, 'day28', today, canEdit);
+                    const priceText = (mix.price !== undefined && mix.price !== null && mix.price !== '') ? mix.price : '-';
+                    const notesText = mix.notes ? mix.notes : '-';
                     const editTd = canEdit ? `<td><button class="btn btn-secondary btn-sm" onclick="editMixRecord('${mix.docId}')"><i class="fa-solid fa-pen-to-square"></i> تعديل</button></td>` : '';
-                    tbody.innerHTML += `<tr><td><strong>${mix.id}</strong></td><td><strong>${mix.companyName}</strong>${mix.siteName && mix.siteName !== '-' ? `<br><small style="color: var(--text-muted);">${mix.siteName}</small>` : ''}</td><td><span class="badge badge-secondary">${mix.codeName}</span></td><td>${cell7}</td><td>${cell28}</td>${editTd}</tr>`;
+                    tbody.innerHTML += `<tr><td><strong>${mix.id}</strong></td><td><strong>${mix.companyName}</strong>${mix.siteName && mix.siteName !== '-' ? `<br><small style="color: var(--text-muted);">${mix.siteName}</small>` : ''}</td><td><span class="badge badge-secondary">${mix.codeName}</span></td><td>${cell7}</td><td>${cell28}</td><td><strong>${priceText}</strong></td><td style="white-space: normal; max-width: 220px;">${notesText}</td>${editTd}</tr>`;
                 }
             });
         }
@@ -1799,8 +1828,10 @@
                 const matchesStatus = !filterStatus || overallStatus === filterStatus;
 
                 if (matchesSearch && matchesComp && matchesCode && matchesStatus) {
+                    const priceText = (mix.price !== undefined && mix.price !== null && mix.price !== '') ? mix.price : '-';
+                    const notesText = mix.notes ? mix.notes : '-';
                     let actionTd = isTesterOrAdmin ? `<td><button class="btn btn-secondary btn-sm" onclick="editMixRecord('${mix.docId}')"><i class="fa-solid fa-pen-to-square"></i> تعديل</button>${currentUser.role === 'ADMIN' ? ` <button class="btn btn-danger btn-sm" onclick="handleDeleteMix('${mix.docId}')"><i class="fa-solid fa-trash"></i></button>` : ''}</td>` : '';
-                    tbody.innerHTML += `<tr><td>${mix.date}</td><td>${mix.companyName}<br><small style="color:var(--text-muted);">${mix.siteName}</small></td><td><span class="badge badge-secondary">${mix.codeName}</span></td><td>${mix.sand}</td><td>${mix.gravel}</td><td>${mix.cement} <small style="color:var(--text-muted);">(${mix.cementType || '-'})</small></td><td>${mix.water}</td><td>${mix.additive} <small style="color:var(--text-muted);">(${mix.additiveType || '-'})</small></td><td>${renderAvgWithCubeTooltip(t7, '7 أيام')}</td><td>${renderStatusBadge(t7)}</td><td>${renderAvgWithCubeTooltip(t28, '28 يوماً')}</td><td>${renderStatusBadge(t28)}</td><td>${overallBadge}</td><td><button type="button" class="btn btn-primary btn-sm" onclick="openRowPrintA4('${mix.docId}')" title="طباعة A4"><i class="fa-solid fa-print"></i> طباعة</button></td>${actionTd}</tr>`;
+                    tbody.innerHTML += `<tr><td>${mix.date}</td><td>${mix.companyName}<br><small style="color:var(--text-muted);">${mix.siteName}</small></td><td><span class="badge badge-secondary">${mix.codeName}</span></td><td>${mix.sand}</td><td>${mix.gravel}</td><td>${mix.cement} <small style="color:var(--text-muted);">(${mix.cementType || '-'})</small></td><td>${mix.water}</td><td>${mix.additive} <small style="color:var(--text-muted);">(${mix.additiveType || '-'})</small></td><td>${renderAvgWithCubeTooltip(t7, '7 أيام')}</td><td>${renderStatusBadge(t7)}</td><td>${renderAvgWithCubeTooltip(t28, '28 يوماً')}</td><td>${renderStatusBadge(t28)}</td><td>${overallBadge}</td><td><strong>${priceText}</strong></td><td style="white-space: normal; max-width: 220px;">${notesText}</td><td><button type="button" class="btn btn-primary btn-sm" onclick="openRowPrintA4('${mix.docId}')" title="طباعة A4"><i class="fa-solid fa-print"></i> طباعة</button></td>${actionTd}</tr>`;
                 }
             });
         }
