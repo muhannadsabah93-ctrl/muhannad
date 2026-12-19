@@ -448,7 +448,7 @@
 
         @media print {
             body.printing-row-a4 > *:not(#print-a4-modal) { display: none !important; }
-            body.printing-row-a4 #print-a4-modal { position: static !important; display: block !important; background: #ffffff !important; padding: 0 !important; overflow: visible !important; }
+            body.printing-row-a4 #print-a4-modal { position static !important; display: block !important; background: #ffffff !important; padding: 0 !important; overflow: visible !important; }
             body.printing-row-a4 .a4-toolbar { display: none !important; }
             body.printing-row-a4 .a4-preview-wrapper { max-width: 100% !important; width: 100% !important; }
             body.printing-row-a4 .a4-sheet { width: 100% !important; min-height: auto !important; box-shadow: none !important; padding: 8mm 6mm !important; margin: 0 !important; }
@@ -635,7 +635,7 @@
                             <div class="card-title" id="card-title-sites"><i class="fa-solid fa-location-dot" style="color: var(--warning);"></i> إدارة المواقع التابعة</div>
                         </div>
                         <form onsubmit="handleAddSite(event)" class="tester-only" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem;">
-                            <select id="new-site-company" class="form-control" required><option value="">اختر الزبون...</option></select>
+                            <select id="new-site-company" class="form-control"><option value="">اختر الزبون...</option></select>
                             <div style="display: flex; gap: 0.5rem;">
                                 <input type="text" id="new-site-name" class="form-control" placeholder="اسم الموقع الجديد..." required>
                                 <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> إضافة</button>
@@ -730,7 +730,7 @@
                             </div>
                             <div class="form-group">
                                 <label id="label-mix-site">اسم الموقع (اختياري)</label>
-                                <select id="mix-site" class="form-control"><option value="">اختر الموقع (اختياري)...</option></select>
+                                <select id="mix-site" class="form-control" onchange="handleMixSiteChange()"><option value="">اختر الموقع (اختياري)...</option></select>
                             </div>
                             <div class="form-group">
                                 <label>رمز الكونكريت</label>
@@ -823,6 +823,7 @@
                     <div class="filters-bar">
                         <input type="text" id="search-log-input" class="form-control" placeholder="بحث..." oninput="renderGeneralLogTable()">
                         <select id="filter-log-company" class="form-control" onchange="renderGeneralLogTable()"><option value="">جميع الزبائن</option></select>
+                        <select id="filter-log-site" class="form-control" onchange="renderGeneralLogTable()" style="display:none;"><option value="">جميع الشركات</option></select>
                         <select id="filter-log-code" class="form-control" onchange="renderGeneralLogTable()"><option value="">جميع الرموز</option></select>
                         <select id="filter-log-status" class="form-control" onchange="renderGeneralLogTable()">
                             <option value="">جميع النتائج</option>
@@ -925,6 +926,7 @@
             </div>
             <div class="modal-body">
                 <form onsubmit="handleQuickAddCustomer(event)">
+                    <input type="hidden" id="quick-add-mode" value="entity">
                     <div class="form-group">
                         <label id="quick-add-modal-label">اسم الزبون الجديد</label>
                         <input type="text" id="quick-customer-name" class="form-control" placeholder="أدخل الاسم..." required>
@@ -1062,6 +1064,19 @@
             return activeMainSection === 'field' ? `field_${baseName}` : baseName;
         }
 
+        function getMixCompanyDisplay(mix) {
+            const isField = activeMainSection === 'field';
+            if (!isField) return mix.companyName || '-';
+            return mix.materialName || mix.companyName || '-';
+        }
+
+        function getMixSiteDisplay(mix) {
+            const isField = activeMainSection === 'field';
+            if (!isField) return (mix.siteName && mix.siteName !== '-') ? mix.siteName : '-';
+            const companyVal = mix.companyName || (mix.siteName && mix.siteName !== '-' ? mix.siteName : '');
+            return companyVal || '-';
+        }
+
         function updateSectionTerminology() {
             const isField = activeMainSection === 'field';
             const entityLabel = isField ? 'اسم المادة' : 'اسم الزبون';
@@ -1087,23 +1102,21 @@
             document.getElementById('th-dashboard-entity').innerText = entityLabel;
 
             document.getElementById('card-title-sites').innerHTML = isField
-                ? '<i class="fa-solid fa-building" style="color: var(--warning);"></i> إدارة الشركات التابعة'
+                ? '<i class="fa-solid fa-building" style="color: var(--warning);"></i> إدارة قائمة الشركات (مستقلة عن المواد)'
                 : '<i class="fa-solid fa-location-dot" style="color: var(--warning);"></i> إدارة المواقع التابعة';
+            document.getElementById('new-site-company').style.display = isField ? 'none' : '';
+            document.getElementById('new-site-company').required = !isField;
             document.getElementById('new-site-name').placeholder = isField ? 'اسم الشركة الجديدة...' : 'اسم الموقع الجديد...';
             document.getElementById('th-dashboard-site').innerText = isField ? 'الشركة' : 'الموقع';
-            document.getElementById('th-dashboard-site-parent').innerText = entityLabel;
+            document.getElementById('th-dashboard-site-parent').style.display = isField ? 'none' : '';
 
             document.getElementById('label-mix-entity').innerText = entityLabel;
-            document.getElementById('label-mix-site').innerText = `${siteLabel} (اختياري)`;
+            document.getElementById('label-mix-site').innerText = isField ? 'اسم الشركة (مستقل عن المادة)' : `${siteLabel} (اختياري)`;
 
             document.getElementById('th-alerts-entity-site').innerText = isField ? 'اسم المادة والشركة' : 'اسم الزبون والموقع';
             document.getElementById('th-log-entity-site').innerText = isField ? 'اسم المادة / الشركة' : 'اسم الزبون / الموقع';
 
-            document.getElementById('quick-add-modal-title').innerHTML = isField
-                ? '<i class="fa-solid fa-plus-circle" style="color: var(--primary);"></i> إضافة مادة جديدة'
-                : '<i class="fa-solid fa-user-plus" style="color: var(--primary);"></i> إضافة زبون جديد';
-            document.getElementById('quick-add-modal-label').innerText = isField ? 'اسم المادة الجديدة' : 'اسم الزبون الجديد';
-            document.getElementById('quick-customer-name').placeholder = isField ? 'أدخل اسم المادة...' : 'أدخل اسم الزبون...';
+            document.getElementById('filter-log-site').style.display = isField ? '' : 'none';
         }
 
         window.addEventListener('DOMContentLoaded', () => {
@@ -1367,10 +1380,12 @@
         window.handleAddSite = async function(e) {
             e.preventDefault();
             if (currentUser.role !== 'ADMIN' && currentUser.role !== 'TESTER') return alert('غير مصرح لك بإجراء التعديل!');
-            const companyId = document.getElementById('new-site-company').value;
+            const isField = activeMainSection === 'field';
+            const companyId = isField ? '' : document.getElementById('new-site-company').value;
             const name = document.getElementById('new-site-name').value.trim();
-            if (companyId && name) {
-                await window.FB.addDoc(window.FB.collection(window.FB.db, colName("sites")), { companyId, name });
+            if (name && (isField || companyId)) {
+                const payload = isField ? { name, independent: true } : { companyId, name };
+                await window.FB.addDoc(window.FB.collection(window.FB.db, colName("sites")), payload);
                 document.getElementById('new-site-name').value = '';
                 await fetchAllCloudData();
             }
@@ -1388,10 +1403,12 @@
             const tbody = document.getElementById('sites-table-body');
             tbody.innerHTML = '';
             const isAdmin = currentUser && currentUser.role === 'ADMIN';
+            const isField = activeMainSection === 'field';
             dbCache.sites.forEach(s => {
                 const comp = dbCache.companies.find(c => c.docId === s.companyId);
                 let actionsTd = isAdmin ? `<td><button class="btn btn-danger btn-sm" onclick="handleDeleteSite('${s.docId}')"><i class="fa-solid fa-trash"></i></button></td>` : '';
-                tbody.innerHTML += `<tr><td><strong>${s.name}</strong></td><td>${comp ? comp.name : '-'}</td>${actionsTd}</tr>`;
+                const parentTd = isField ? '' : `<td>${comp ? comp.name : '-'}</td>`;
+                tbody.innerHTML += `<tr><td><strong>${s.name}</strong></td>${parentTd}${actionsTd}</tr>`;
             });
         }
 
@@ -1487,9 +1504,10 @@
         function populateDropdowns() {
             const isField = activeMainSection === 'field';
             const selectEntityText = isField ? 'اختر المادة...' : 'اختر الزبون...';
-            const addNewText = isField ? '+ إضافة مادة جديدة...' : '+ إضافة زبون جديد...';
+            const addNewEntityText = isField ? '+ إضافة مادة جديدة...' : '+ إضافة زبون جديد...';
             const allEntitiesText = isField ? 'جميع المواد' : 'جميع الزبائن';
-            const selectSiteOptText = isField ? 'اختر الشركة (اختياري)...' : 'اختر الموقع (اختياري)...';
+            const selectSiteOptText = isField ? 'اختر الشركة (مستقلة)...' : 'اختر الموقع (اختياري)...';
+            const addNewSiteText = isField ? '+ إضافة شركة جديدة...' : '+ إضافة موقع جديد...';
 
             const sCompSelect = document.getElementById('new-site-company');
             sCompSelect.innerHTML = `<option value="">${selectEntityText}</option>`;
@@ -1497,10 +1515,10 @@
 
             const mixCompSelect = document.getElementById('mix-company');
             mixCompSelect.innerHTML = `<option value="">${selectEntityText}</option>`;
-            mixCompSelect.innerHTML += `<option value="ADD_NEW_CUSTOMER" style="color: var(--primary); font-weight: bold;">${addNewText}</option>`;
+            mixCompSelect.innerHTML += `<option value="ADD_NEW_CUSTOMER" style="color: var(--primary); font-weight: bold;">${addNewEntityText}</option>`;
             dbCache.companies.forEach(c => mixCompSelect.innerHTML += `<option value="${c.docId}">${c.name}</option>`);
 
-            document.getElementById('mix-site').innerHTML = `<option value="">${selectSiteOptText}</option>`;
+            updateSiteDropdownForMix();
 
             const mixCodeSelect = document.getElementById('mix-code');
             mixCodeSelect.innerHTML = '<option value="">اختر الرمز...</option>';
@@ -1518,6 +1536,11 @@
             filterComp.innerHTML = `<option value="">${allEntitiesText}</option>`;
             dbCache.companies.forEach(c => filterComp.innerHTML += `<option value="${c.name}">${c.name}</option>`);
 
+            const filterSite = document.getElementById('filter-log-site');
+            filterSite.innerHTML = '<option value="">جميع الشركات</option>';
+            const uniqueSites = [...new Set(dbCache.sites.map(s => s.name))];
+            uniqueSites.forEach(name => filterSite.innerHTML += `<option value="${name}">${name}</option>`);
+
             const filterCode = document.getElementById('filter-log-code');
             filterCode.innerHTML = '<option value="">جميع الرموز</option>';
             dbCache.codes.forEach(c => filterCode.innerHTML += `<option value="${c.name}">${c.name}</option>`);
@@ -1527,38 +1550,87 @@
             const selectVal = document.getElementById('mix-company').value;
             if (selectVal === 'ADD_NEW_CUSTOMER') {
                 document.getElementById('mix-company').value = '';
+                const isField = activeMainSection === 'field';
+                document.getElementById('quick-add-mode').value = 'entity';
+                document.getElementById('quick-add-modal-title').innerHTML = isField
+                    ? '<i class="fa-solid fa-plus-circle" style="color: var(--primary);"></i> إضافة مادة جديدة'
+                    : '<i class="fa-solid fa-user-plus" style="color: var(--primary);"></i> إضافة زبون جديد';
+                document.getElementById('quick-add-modal-label').innerText = isField ? 'اسم المادة الجديدة' : 'اسم الزبون الجديد';
+                document.getElementById('quick-customer-name').placeholder = isField ? 'أدخل اسم المادة...' : 'أدخل اسم الزبون...';
                 openModal('add-customer-modal');
                 return;
             }
-            updateSiteDropdownForMix();
+            if (activeMainSection !== 'field') {
+                updateSiteDropdownForMix();
+            }
+        }
+
+        window.handleMixSiteChange = function() {
+            const selectVal = document.getElementById('mix-site').value;
+            if (selectVal === 'ADD_NEW_SITE') {
+                document.getElementById('mix-site').value = '';
+                const isField = activeMainSection === 'field';
+                document.getElementById('quick-add-mode').value = 'site';
+                document.getElementById('quick-add-modal-title').innerHTML = isField
+                    ? '<i class="fa-solid fa-building" style="color: var(--warning);"></i> إضافة شركة جديدة'
+                    : '<i class="fa-solid fa-location-dot" style="color: var(--warning);"></i> إضافة موقع جديد';
+                document.getElementById('quick-add-modal-label').innerText = isField ? 'اسم الشركة الجديدة' : 'اسم الموقع الجديد';
+                document.getElementById('quick-customer-name').placeholder = isField ? 'أدخل اسم الشركة...' : 'أدخل اسم الموقع...';
+                openModal('add-customer-modal');
+            }
         }
 
         window.handleQuickAddCustomer = async function(e) {
             e.preventDefault();
             if (currentUser.role === 'VIEWER') return alert('غير مصرح لك بالإجراء!');
             
+            const mode = document.getElementById('quick-add-mode').value;
+            const isField = activeMainSection === 'field';
             const nameInput = document.getElementById('quick-customer-name');
             const name = nameInput.value.trim();
-            if (name) {
-                const docRef = await window.FB.addDoc(window.FB.collection(window.FB.db, colName("companies")), { name });
+            if (!name) return;
+
+            if (mode === 'site') {
+                const payload = isField
+                    ? { name, independent: true }
+                    : { companyId: document.getElementById('mix-company').value, name };
+                await window.FB.addDoc(window.FB.collection(window.FB.db, colName("sites")), payload);
                 nameInput.value = '';
                 closeModal('add-customer-modal');
                 await fetchAllCloudData();
-                document.getElementById('mix-company').value = docRef.id;
-                updateSiteDropdownForMix();
+                document.getElementById('mix-site').value = name;
+                return;
             }
+
+            const docRef = await window.FB.addDoc(window.FB.collection(window.FB.db, colName("companies")), { name });
+            nameInput.value = '';
+            closeModal('add-customer-modal');
+            await fetchAllCloudData();
+            document.getElementById('mix-company').value = docRef.id;
+            if (!isField) updateSiteDropdownForMix();
         }
 
         window.updateSiteDropdownForMix = function() {
             const isField = activeMainSection === 'field';
-            const compId = document.getElementById('mix-company').value;
             const siteSelect = document.getElementById('mix-site');
-            siteSelect.innerHTML = `<option value="">${isField ? 'اختر الشركة (اختياري)...' : 'اختر الموقع (اختياري)...'}</option>`;
-            if (compId && compId !== 'ADD_NEW_CUSTOMER') {
-                dbCache.sites.filter(s => s.companyId === compId).forEach(s => {
-                    siteSelect.innerHTML += `<option value="${s.name}">${s.name}</option>`;
+            const prevValue = siteSelect.value;
+            siteSelect.innerHTML = `<option value="">${isField ? 'اختر الشركة (مستقلة)...' : 'اختر الموقع (اختياري)...'}</option>`;
+            siteSelect.innerHTML += `<option value="ADD_NEW_SITE" style="color: var(--warning); font-weight: bold;">${isField ? '+ إضافة شركة جديدة...' : '+ إضافة موقع جديد...'}</option>`;
+
+            if (isField) {
+                const uniqueNames = [...new Set(dbCache.sites.map(s => s.name))];
+                uniqueNames.forEach(name => {
+                    siteSelect.innerHTML += `<option value="${name}">${name}</option>`;
                 });
+            } else {
+                const compId = document.getElementById('mix-company').value;
+                if (compId && compId !== 'ADD_NEW_CUSTOMER') {
+                    dbCache.sites.filter(s => s.companyId === compId).forEach(s => {
+                        siteSelect.innerHTML += `<option value="${s.name}">${s.name}</option>`;
+                    });
+                }
             }
+            if (prevValue && prevValue !== 'ADD_NEW_SITE') siteSelect.value = prevValue;
         }
 
         function prepareAddMixForm() {
@@ -1577,6 +1649,7 @@
             if (currentUser.role === 'VIEWER') return alert('عذراً، ليس لديك صلاحية التعديل.');
             const mix = dbCache.mixes.find(m => m.docId === docId);
             if (!mix) return;
+            const isField = activeMainSection === 'field';
 
             document.getElementById('edit-mix-doc-id').value = mix.docId;
             document.getElementById('mix-form-main-title').innerHTML = `<i class="fa-solid fa-pen-to-square" style="color: var(--warning);"></i> تعديل الخلطة الخرسانية: <strong>${mix.id}</strong>`;
@@ -1585,12 +1658,13 @@
             document.getElementById('mix-date').value = mix.date;
             document.getElementById('mix-time').value = mix.time;
 
-            const comp = dbCache.companies.find(c => c.name === mix.companyName);
+            const materialOrEntityName = isField ? (mix.materialName || mix.companyName) : mix.companyName;
+            const comp = dbCache.companies.find(c => c.name === materialOrEntityName);
             if (comp) {
                 document.getElementById('mix-company').value = comp.docId;
-                updateSiteDropdownForMix();
-                document.getElementById('mix-site').value = mix.siteName;
             }
+            updateSiteDropdownForMix();
+            document.getElementById('mix-site').value = isField ? (mix.companyName || mix.siteName || '') : (mix.siteName || '');
 
             const code = dbCache.codes.find(c => c.name === mix.codeName);
             if (code) document.getElementById('mix-code').value = code.docId;
@@ -1613,14 +1687,23 @@
             e.preventDefault();
             if (currentUser.role === 'VIEWER') return alert('غير مصرح لك بإضافة أو تعديل الخلطات!');
 
+            const isField = activeMainSection === 'field';
             const docId = document.getElementById('edit-mix-doc-id').value;
             const mixId = document.getElementById('mix-id').value;
             const mixDate = document.getElementById('mix-date').value;
             const mixTime = document.getElementById('mix-time').value;
             
             const compId = document.getElementById('mix-company').value;
-            const companyObj = dbCache.companies.find(c => c.docId === compId);
-            const siteName = document.getElementById('mix-site').value || '-';
+            const entityObj = dbCache.companies.find(c => c.docId === compId);
+            const selectedSite = document.getElementById('mix-site').value;
+            const materialDesc = document.getElementById('mix-material-name').value.trim();
+
+            const companyNameValue = isField
+                ? (selectedSite || '-')
+                : (entityObj ? entityObj.name : '');
+            const siteNameValue = isField
+                ? (entityObj ? entityObj.name : '-')
+                : (selectedSite || '-');
             
             const codeId = document.getElementById('mix-code').value;
             const codeObj = dbCache.codes.find(c => c.docId === codeId);
@@ -1628,11 +1711,12 @@
             const priceRaw = document.getElementById('mix-price').value;
             const mixData = {
                 id: mixId, date: mixDate, time: mixTime,
-                companyName: companyObj ? companyObj.name : '',
-                siteName,
+                companyName: companyNameValue,
+                siteName: siteNameValue,
+                materialName: isField ? (entityObj ? entityObj.name : materialDesc) : materialDesc,
+                materialDescription: materialDesc,
                 codeName: codeObj ? codeObj.name : '',
                 targetStrength: codeObj ? codeObj.target : 0,
-                materialName: document.getElementById('mix-material-name').value,
                 price: priceRaw !== '' ? parseFloat(priceRaw) : 0,
                 sand: parseFloat(document.getElementById('mix-sand').value),
                 gravel: parseFloat(document.getElementById('mix-gravel').value),
@@ -1704,6 +1788,7 @@
             const filter = document.getElementById('filter-alert-status').value;
             const today = new Date().toISOString().split('T')[0];
             const canEdit = currentUser && (currentUser.role === 'ADMIN' || currentUser.role === 'TESTER');
+            const isField = activeMainSection === 'field';
 
             dbCache.mixes.forEach(mix => {
                 if (!mix.tests) return;
@@ -1724,7 +1809,12 @@
                     const priceText = (mix.price !== undefined && mix.price !== null && mix.price !== '') ? mix.price : '-';
                     const notesText = mix.notes ? mix.notes : '-';
                     const editTd = canEdit ? `<td><button class="btn btn-secondary btn-sm" onclick="editMixRecord('${mix.docId}')"><i class="fa-solid fa-pen-to-square"></i> تعديل</button></td>` : '';
-                    tbody.innerHTML += `<tr><td><strong>${mix.id}</strong></td><td><strong>${mix.companyName}</strong>${mix.siteName && mix.siteName !== '-' ? `<br><small style="color: var(--text-muted);">${mix.siteName}</small>` : ''}</td><td><span class="badge badge-secondary">${mix.codeName}</span></td><td>${cell7}</td><td>${cell28}</td><td><strong>${priceText}</strong></td><td style="white-space: normal; max-width: 220px;">${notesText}</td>${editTd}</tr>`;
+
+                    const entityDisplay = isField
+                        ? `<strong>${getMixCompanyDisplay(mix)}</strong>${getMixSiteDisplay(mix) !== '-' ? `<br><small style="color: var(--warning);"><i class="fa-solid fa-building"></i> ${getMixSiteDisplay(mix)}</small>` : ''}`
+                        : `<strong>${mix.companyName}</strong>${mix.siteName && mix.siteName !== '-' ? `<br><small style="color: var(--text-muted);">${mix.siteName}</small>` : ''}`;
+
+                    tbody.innerHTML += `<tr><td><strong>${mix.id}</strong></td><td>${entityDisplay}</td><td><span class="badge badge-secondary">${mix.codeName}</span></td><td>${cell7}</td><td>${cell28}</td><td><strong>${priceText}</strong></td><td style="white-space: normal; max-width: 220px;">${notesText}</td>${editTd}</tr>`;
                 }
             });
         }
@@ -1809,9 +1899,11 @@
             tbody.innerHTML = '';
             const search = document.getElementById('search-log-input').value.toLowerCase();
             const filterComp = document.getElementById('filter-log-company').value;
+            const filterSite = document.getElementById('filter-log-site').value;
             const filterCode = document.getElementById('filter-log-code').value;
             const filterStatus = document.getElementById('filter-log-status').value;
             const isTesterOrAdmin = currentUser && (currentUser.role === 'ADMIN' || currentUser.role === 'TESTER');
+            const isField = activeMainSection === 'field';
 
             dbCache.mixes.forEach(mix => {
                 if (!mix.tests) return;
@@ -1822,16 +1914,23 @@
                     else { overallStatus = 'FAILED'; overallBadge = '<span class="badge badge-danger">غير مستوفي</span>'; }
                 }
 
-                const matchesSearch = mix.id.toLowerCase().includes(search) || mix.companyName.toLowerCase().includes(search) || (mix.siteName && mix.siteName.toLowerCase().includes(search));
-                const matchesComp = !filterComp || mix.companyName === filterComp;
+                const entityText = getMixCompanyDisplay(mix);
+                const siteText = getMixSiteDisplay(mix);
+
+                const matchesSearch = mix.id.toLowerCase().includes(search)
+                    || (mix.companyName && mix.companyName.toLowerCase().includes(search))
+                    || (mix.materialName && mix.materialName.toLowerCase().includes(search))
+                    || (mix.siteName && mix.siteName.toLowerCase().includes(search));
+                const matchesComp = !filterComp || entityText === filterComp || mix.companyName === filterComp;
+                const matchesSite = !isField || !filterSite || siteText === filterSite;
                 const matchesCode = !filterCode || mix.codeName === filterCode;
                 const matchesStatus = !filterStatus || overallStatus === filterStatus;
 
-                if (matchesSearch && matchesComp && matchesCode && matchesStatus) {
+                if (matchesSearch && matchesComp && matchesSite && matchesCode && matchesStatus) {
                     const priceText = (mix.price !== undefined && mix.price !== null && mix.price !== '') ? mix.price : '-';
                     const notesText = mix.notes ? mix.notes : '-';
                     let actionTd = isTesterOrAdmin ? `<td><button class="btn btn-secondary btn-sm" onclick="editMixRecord('${mix.docId}')"><i class="fa-solid fa-pen-to-square"></i> تعديل</button>${currentUser.role === 'ADMIN' ? ` <button class="btn btn-danger btn-sm" onclick="handleDeleteMix('${mix.docId}')"><i class="fa-solid fa-trash"></i></button>` : ''}</td>` : '';
-                    tbody.innerHTML += `<tr><td>${mix.date}</td><td>${mix.companyName}<br><small style="color:var(--text-muted);">${mix.siteName}</small></td><td><span class="badge badge-secondary">${mix.codeName}</span></td><td>${mix.sand}</td><td>${mix.gravel}</td><td>${mix.cement} <small style="color:var(--text-muted);">(${mix.cementType || '-'})</small></td><td>${mix.water}</td><td>${mix.additive} <small style="color:var(--text-muted);">(${mix.additiveType || '-'})</small></td><td>${renderAvgWithCubeTooltip(t7, '7 أيام')}</td><td>${renderStatusBadge(t7)}</td><td>${renderAvgWithCubeTooltip(t28, '28 يوماً')}</td><td>${renderStatusBadge(t28)}</td><td>${overallBadge}</td><td><strong>${priceText}</strong></td><td style="white-space: normal; max-width: 220px;">${notesText}</td><td><button type="button" class="btn btn-primary btn-sm" onclick="openRowPrintA4('${mix.docId}')" title="طباعة A4"><i class="fa-solid fa-print"></i> طباعة</button></td>${actionTd}</tr>`;
+                    tbody.innerHTML += `<tr><td>${mix.date}</td><td><strong>${entityText}</strong><br><small style="color:${isField ? 'var(--warning)' : 'var(--text-muted)'};">${siteText}</small></td><td><span class="badge badge-secondary">${mix.codeName}</span></td><td>${mix.sand}</td><td>${mix.gravel}</td><td>${mix.cement} <small style="color:var(--text-muted);">(${mix.cementType || '-'})</small></td><td>${mix.water}</td><td>${mix.additive} <small style="color:var(--text-muted);">(${mix.additiveType || '-'})</small></td><td>${renderAvgWithCubeTooltip(t7, '7 أيام')}</td><td>${renderStatusBadge(t7)}</td><td>${renderAvgWithCubeTooltip(t28, '28 يوماً')}</td><td>${renderStatusBadge(t28)}</td><td>${overallBadge}</td><td><strong>${priceText}</strong></td><td style="white-space: normal; max-width: 220px;">${notesText}</td><td><button type="button" class="btn btn-primary btn-sm" onclick="openRowPrintA4('${mix.docId}')" title="طباعة A4"><i class="fa-solid fa-print"></i> طباعة</button></td>${actionTd}</tr>`;
                 }
             });
         }
@@ -1937,8 +2036,11 @@
             document.getElementById('a4-subtitle-text').innerText = isField ? 'للخرسانة الجاهزة - المختبر الحقلي للمواد المضافة' : 'للخرسانة الجاهزة';
             document.getElementById('a4-footer-lab-label').innerText = isField ? 'المختبر الحقلي للمواد المضافة' : 'قسم المختبر';
 
+            const entityText = getMixCompanyDisplay(mix);
+            const siteText = getMixSiteDisplay(mix);
+
             document.getElementById('a4-row-details-thead').innerHTML = `<tr><th>تاريخ الخلط</th><th>${isField ? 'اسم المادة / الشركة' : 'اسم الزبون / الموقع'}</th><th>الرمز</th><th>رمل</th><th>حصى</th><th>إسمنت (النوع)</th><th>ماء</th><th>مضافة (النوع)</th><th>معدل 7 أيام</th><th>حالة 7 أيام</th><th>معدل 28 يوماً</th><th>حالة 28 يوماً</th><th>الحالة العامة</th></tr>`;
-            document.getElementById('a4-row-details-tbody').innerHTML = `<tr><td>${mix.date || '-'}</td><td>${mix.companyName || '-'}${mix.siteName && mix.siteName !== '-' ? `<br><small>${mix.siteName}</small>` : ''}</td><td>${mix.codeName || '-'}</td><td>${mix.sand ?? '-'}</td><td>${mix.gravel ?? '-'}</td><td>${mix.cement ?? '-'}<br><small>(${mix.cementType || '-'})</small></td><td>${mix.water ?? '-'}</td><td>${mix.additive ?? 0}<br><small>(${mix.additiveType || '-'})</small></td><td>${formatCubeBreakdownForPrint(t7)}</td><td>${getPlainStatusLabelForPrint(t7)}</td><td>${formatCubeBreakdownForPrint(t28)}</td><td>${getPlainStatusLabelForPrint(t28)}</td><td><strong>${overallText}</strong></td></tr>`;
+            document.getElementById('a4-row-details-tbody').innerHTML = `<tr><td>${mix.date || '-'}</td><td>${entityText}${siteText !== '-' ? `<br><small>${siteText}</small>` : ''}</td><td>${mix.codeName || '-'}</td><td>${mix.sand ?? '-'}</td><td>${mix.gravel ?? '-'}</td><td>${mix.cement ?? '-'}<br><small>(${mix.cementType || '-'})</small></td><td>${mix.water ?? '-'}</td><td>${mix.additive ?? 0}<br><small>(${mix.additiveType || '-'})</small></td><td>${formatCubeBreakdownForPrint(t7)}</td><td>${getPlainStatusLabelForPrint(t7)}</td><td>${formatCubeBreakdownForPrint(t28)}</td><td>${getPlainStatusLabelForPrint(t28)}</td><td><strong>${overallText}</strong></td></tr>`;
             document.getElementById('print-a4-modal').classList.add('active');
         };
 
